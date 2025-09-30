@@ -2,44 +2,54 @@ version: "3.9"
 
 services:
   dind:
+  # Docker-In-Docker container service
     image: docker:dind
     container_name: dind
+    # run container in privileged mode
     privileged: true
     environment:
+    # docker certificate directory
       DOCKER_TLS_CERTDIR: /certs
     volumes:
+    # docker data volume
       - docker-certs-ca:/certs/ca
       - docker-certs-client:/certs/client
+      # jenkins data volume
       - jenkins-data:/var/jenkins_home
+      # create docker network "jenkins"
     networks:
       jenkins:
         aliases:
           - docker
 
+  # jenkins container service
   jenkins:
     image: jenkins/jenkins:lts-jdk11
     container_name: jenkins
+    # auto restart jenkins container unless stopped manually
     restart: unless-stopped
     user: root
     environment:
-      DOCKER_HOST: tcp://docker:2376
+      DOCKER_HOST: tcp://docker:2376 # listening address of Docker-In-Docker container
       DOCKER_CERT_PATH: /certs/client
       DOCKER_TLS_VERIFY: "1"
     volumes:
       - docker-certs-client:/certs/client:ro
-      - jenkins-data:/var/jenkins_home
+      - jenkins-data:/var/jenkins_home # jenkins data volume
       - /usr/bin/docker:/usr/bin/docker
     ports:
-      - "8080:8080"
-      - "50000:50000"
+      - "8080:8080" # expose jenkins web UI to port 8080
+      - "50000:50000" # expose jenkins agent to port 50000
     networks:
       - jenkins
 
+# reference of volume used
 volumes:
   docker-certs-ca:
   docker-certs-client:
   jenkins-data:
 
+# networks used in this project
 networks:
   jenkins:
     driver: bridge
